@@ -31,23 +31,28 @@ public class BookingService {
      */
 
     public BookingResponse bookSeats(BookingRequest request) {
+        try {
+            log.info("Booking seats for user {} for show {}", request.userId(), request.showId());
 
-        log.info("Booking seats for user {} for show {}", request.userId(), request.showId());
+            // Map request -> entity
+            var reservationEntity = BookingRequestToEntityMapper.map(request);
 
-        // Map request -> entity
-        var reservationEntity = BookingRequestToEntityMapper.map(request);
+            // Persist and map to response
+            var savedReservation = bookingRepository.save(reservationEntity);
 
-        // Persist and map to response
-        var savedReservation = bookingRepository.save(reservationEntity);
+            // Publish booking created event
+            var bookingCreatedEvent = buildBookingCreateEvents(savedReservation);
+            bookingEventProducer.publishBookingEvents(bookingCreatedEvent);
 
-        // Publish booking created event
-        var bookingCreatedEvent = buildBookingCreateEvents(savedReservation);
-        bookingEventProducer.publishBookingEvents(bookingCreatedEvent);
+            var response = EntityToBookingResponseMapper.map(savedReservation);
 
-        var response = EntityToBookingResponseMapper.map(savedReservation);
-
-        log.info("Seats confirmed with reservation id {}", response.reservationId());
-        return response;
+            log.info("Seats confirmed with reservation id {}", response.reservationId());
+            return response;
+        }
+        catch (Exception e) {
+            log.error("Booking failed for user {} for show {}", request.userId(), request.showId(), e);
+            return null;
+        }
     }
     private BookingCreatedEvent buildBookingCreateEvents(Booking savedReservation) {
         return new BookingCreatedEvent(savedReservation.getBookingCode(), savedReservation.getUserId(), savedReservation.getShowId(), savedReservation.getSeatIds(), savedReservation.getAmount());

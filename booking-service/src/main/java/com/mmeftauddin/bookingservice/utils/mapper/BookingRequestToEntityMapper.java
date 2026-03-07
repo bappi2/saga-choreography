@@ -9,7 +9,6 @@ public class BookingRequestToEntityMapper {
     public static Booking map(BookingRequest request) {
         var reservationCode = UUID.randomUUID().toString().split("-")[0];
         Booking booking = new Booking();
-        booking.setId(System.currentTimeMillis());
         booking.setShowId(request.showId());
         booking.setBookingCode(reservationCode);
         booking.setSeatIds(request.seatIds());
